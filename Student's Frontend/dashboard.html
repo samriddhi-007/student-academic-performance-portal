@@ -1,0 +1,67 @@
+<html>
+
+<head>
+    <title>Student Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header>
+        <h1>Internal Assessment</h1>
+        <p>Student Portal</p>
+    </header>
+
+    <nav>
+        <a href="dashboard.html">Dashboard</a>
+        <a href="#">Logout</a>
+    </nav>
+
+    <main>
+        <h2>Student Dashboard</h2>
+        <p>Welcome to the Student Portal</p>
+
+        <section>
+            <h3>View Your Marks</h3>
+
+            <label>Roll Number:</label>
+            <input type="text" id="rollNumber" placeholder="Enter roll number">
+
+            <button onclick="getMarks()">View Marks</button>
+        </section>
+
+        <section id="studentDetails" hidden>
+            <h3>Student Details</h3>
+
+            <p>Name: <span id="studentName"></span></p>
+            <p>Roll Number: <span id="studentRoll"></span></p>
+            <p>Branch: <span id="branch"></span></p>
+            <p>Semester: <span id="semester"></span></p>
+            <p>Section: <span id="section"></span></p>
+        </section>
+
+        <section id="marksReport" hidden>
+            <h3>Internal Assessment Marks</h3>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Subject</th>
+                        <th>Assessment</th>
+                        <th>Marks Obtained</th>
+                        <th>Total Marks</th>
+                    </tr>
+                </thead>
+
+                <tbody id="marksTable">
+                </tbody>
+            </table>
+        </section>
+
+    </main>
+
+    <script src="script.js"></script>
+
+</body>
+
+</html>
