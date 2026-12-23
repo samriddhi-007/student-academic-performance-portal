@@ -1,31 +1,94 @@
 const API_BASE_URL = "http://127.0.0.1:8000";
 
-function updateSubjects() {
-    let semesterValue = document.getElementById("semester").value;
-    let subject = document.getElementById("subject");
+async function teacherLogin(event) {
+    event.preventDefault();
 
-    subject.innerHTML = '<option value="">Select Subject</option>';
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("teacherPassword").value;
 
-    let subjects = [];
-    let semesterNum = Number(semesterValue);
-
-    if (semesterNum === 1 || semesterNum === 2) {
-        subjects = ["Subject Physics", "Subject Chemistry", "Subject Python"];
-    } else if (semesterNum === 3 || semesterNum === 4) {
-        subjects = ["Subject D", "Subject E", "Subject F"];
-    } else if (semesterNum === 5 || semesterNum === 6) {
-        subjects = ["Subject G", "Subject H", "Subject I"];
-    } else if (semesterNum === 7 || semesterNum === 8) {
-        subjects = ["Subject J", "Subject K", "Subject L"];
+    if (!email || !password) {
+        alert("Please enter both Email ID and Password.");
+        return;
     }
 
-    for (let i = 0; i < subjects.length; i++) {
-        let option = document.createElement("option");
-        option.text = subjects[i];
-        option.value = subjects[i];
-        subject.add(option);
+    try {
+        const response = await fetch(`${API_BASE_URL}/auth/teacher-login`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+                email: email,
+                password: password,
+            }),
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            alert(errorData.detail || "Invalid login credentials.");
+            return;
+        }
+
+        const teacher = await response.json();
+
+        sessionStorage.setItem(
+            "loggedInTeacher",
+            JSON.stringify({
+                teacher_id: teacher.teacher_id,
+                name: teacher.name,
+                branch: teacher.branch,
+            })
+        );
+
+        window.location.href = "dashboard.html";
+    } catch (error) {
+        console.error("Login error:", error);
+        alert("Unable to connect to the backend. Check that Uvicorn is running.");
     }
 }
+
+function logoutTeacher() {
+    sessionStorage.removeItem("loggedInTeacher");
+    window.location.href = "Teacher-login.html";
+}
+
+async function updateSubjects() {
+    const semesterValue = document.getElementById("semester").value;
+    const subjectSelect = document.getElementById("subject");
+    const teacherRaw = sessionStorage.getItem("loggedInTeacher");
+
+    subjectSelect.innerHTML = '<option value="">Select Subject</option>';
+
+    if (semesterValue === "" || !teacherRaw) {
+        return;
+    }
+
+    const teacher = JSON.parse(teacherRaw);
+
+    try {
+        const response = await fetch(
+            `${API_BASE_URL}/teacher/${teacher.teacher_id}/subjects?semester=${encodeURIComponent(semesterValue)}`
+        );
+
+        if (!response.ok) {
+            throw new Error(`Failed to fetch subjects (status ${response.status})`);
+        }
+
+        const subjects = await response.json();
+
+        for (let i = 0; i < subjects.length; i++) {
+            const subjectName = typeof subjects[i] === "string" ? subjects[i] : subjects[i].subject_name;
+            const option = document.createElement("option");
+            option.value = subjectName;
+            option.textContent = subjectName;
+            subjectSelect.appendChild(option);
+        }
+    } catch (error) {
+        console.error("Error loading subjects for semester:", error);
+        alert("Could not load your subjects for this semester.");
+    }
+}
+
 
 let isPublished = false;
 
@@ -190,4 +253,122 @@ async function publishMarks() {
         console.error("Error publishing marks:", error);
         alert(`Could not publish marks: ${error.message}`);
     }
+}
+async function studentLogin(event) {
+    event.preventDefault();
+
+    const rollNo = document.getElementById("rollNumber").value.trim();
+    const password = document.getElementById("studentPassword").value;
+
+    if (!rollNo || !password) {
+        alert("Please enter both Roll Number and Password.");
+        return;
+    }
+
+    try {
+        const response = await fetch(`${API_BASE_URL}/auth/student-login`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+                roll_no: rollNo,
+                password: password,
+            }),
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            alert(errorData.detail || "Invalid roll number or password.");
+            return;
+        }
+
+        const student = await response.json();
+
+        sessionStorage.setItem(
+            "loggedInStudent",
+            JSON.stringify({
+                student_id: student.student_id,
+                roll_no: student.roll_no,
+                name: student.name,
+                branch: student.branch,
+                semester: student.semester,
+                section: student.section,
+            })
+        );
+
+            await getMarks(student);
+    } catch (error) {
+        console.error("Student login error:", error);
+        alert("Unable to connect to the backend. Check that Uvicorn is running.");
+    }
+}
+
+async function getMarks() {
+    let roll = document.getElementById("rollNumber").value.trim();
+
+    document.getElementById("studentDetails").hidden = true;
+    document.getElementById("marksReport").hidden = true;
+
+    if (roll === "") {
+        alert("Please enter your roll number.");
+        return;
+    }
+
+    try {
+        let response = await fetch(
+            `${API_BASE_URL}/student/marks/${encodeURIComponent(roll)}`
+        );
+
+        if (response.status === 404) {
+            alert("Student not found.");
+            return;
+        }
+
+        if (!response.ok) {
+            alert("Unable to retrieve marks.");
+            return;
+        }
+
+        let data = await response.json();
+
+        displayStudent(data);
+        displayMarks(data.marks);
+
+    } catch (error) {
+        alert("Unable to connect to the backend.");
+        console.log(error);
+    }
+}
+
+// Display student details
+function displayStudent(data) {
+    document.getElementById("studentName").textContent = data.name;
+    document.getElementById("studentRoll").textContent = data.roll_no;
+    document.getElementById("branch").textContent = data.branch;
+    document.getElementById("semester").textContent = data.semester;
+    document.getElementById("section").textContent = data.section ?? "-";
+
+    document.getElementById("studentDetails").hidden = false;
+}
+
+// Display marks in table
+function displayMarks(marks) {
+    let table = document.getElementById("marksTable");
+    table.innerHTML = "";
+
+    if (marks.length === 0) {
+        table.innerHTML = '<tr><td colspan="4">No marks available</td></tr>';
+    }
+
+    marks.forEach(function (mark) {
+        let row = table.insertRow();
+
+        row.insertCell().textContent = mark.subject;
+        row.insertCell().textContent = mark.assessment_name;
+        row.insertCell().textContent = mark.marks_obtained;
+        row.insertCell().textContent = mark.total_marks;
+    });
+
+    document.getElementById("marksReport").hidden = false;
 }
