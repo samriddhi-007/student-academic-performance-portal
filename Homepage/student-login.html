@@ -1,0 +1,63 @@
+<html>
+
+<head>
+    <title>Student Login</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header>
+        <h1>Internal Assessment Portal</h1>
+    </header>
+
+    <div class="container">
+
+        <form class="box" onsubmit="studentLogin(event)">
+            <h2>Student Login</h2>
+
+            <label>Roll Number</label>
+            <input type="text" id="rollNumber" required>
+
+            <label>Password</label>
+            <input type="password" id="studentPassword" required>
+
+            <button onclick="getMarks()" type="submit">Login</button>
+            <section id="studentDetails" hidden>
+            <h3>Student Details</h3>
+
+            <p>Name: <span id="studentName"></span></p>
+            <p>Roll Number: <span id="studentRoll"></span></p>
+            <p>Branch: <span id="branch"></span></p>
+            <p>Semester: <span id="semester"></span></p>
+            <p>Section: <span id="section"></span></p>
+        </section>
+
+        <section id="marksReport" hidden>
+            <h3>Internal Assessment Marks</h3>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Subject</th>
+                        <th>Assessment</th>
+                        <th>Marks Obtained</th>
+                        <th>Total Marks</th>
+                    </tr>
+                </thead>
+
+                <tbody id="marksTable">
+                </tbody>
+            </table>
+        </section>
+
+            <a href="Home.html">Back to Homepage</a>
+        </form>
+
+    </div>
+
+    <script src="script.js"></script>
+
+</body>
+
+</html>
