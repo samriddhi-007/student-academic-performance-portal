@@ -1,4 +1,4 @@
-from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi import Depends, FastAPI, HTTPException, status, Query
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from fastapi.middleware.cors import CORSMiddleware
 
 from database import Base, engine, get_db
-from models import Mark, Student
+from models import Mark, Student, Teacher, TeacherSubject
 
 Base.metadata.create_all(bind=engine)
 
@@ -86,6 +86,97 @@ class StudentMarksSummaryResponse(BaseModel):
     roll_no: str
     total_subjects_found: int
     marks: list[MarkResponse]
+
+class TeacherLoginRequest(BaseModel):
+    email: str
+    password: str
+
+
+class TeacherLoginResponse(BaseModel):
+    teacher_id: int
+    email: str
+    name: str
+    branch: str
+
+
+class TeacherSubjectResponse(BaseModel):
+    id: int
+    semester: int
+    subject_name: str
+
+class StudentLoginRequest(BaseModel):
+    roll_no: str
+    password: str
+
+
+class StudentLoginResponse(BaseModel):
+    student_id: int
+    roll_no: str
+    name: str
+    branch: str
+    semester: int
+    section: str | None = None
+
+@app.post("/auth/student-login", response_model=StudentLoginResponse)
+def student_login(credentials: StudentLoginRequest, db: Session = Depends(get_db)):
+    clean_roll_no = credentials.roll_no.strip()
+    student = db.query(Student).filter(Student.roll_no == clean_roll_no).first()
+
+    if not student or student.password != credentials.password:
+        raise HTTPException(status_code=401, detail="Invalid roll number or password")
+
+    return StudentLoginResponse(
+        student_id=student.student_id,
+        roll_no=student.roll_no,
+        name=student.name,
+        branch=student.branch,
+        semester=student.semester,
+        section=student.section,
+    )
+
+@app.post("/auth/teacher-login", response_model=TeacherLoginResponse)
+def teacher_login(credentials: TeacherLoginRequest, db: Session = Depends(get_db)):
+    clean_email = credentials.email.strip().lower()
+    teacher = db.query(Teacher).filter(Teacher.email == clean_email).first()
+
+    if not teacher or teacher.password != credentials.password:
+        raise HTTPException(status_code=401, detail="Invalid email or password")
+
+    return TeacherLoginResponse(
+        teacher_id=teacher.teacher_id,
+        email=teacher.email,
+        name=teacher.name,
+        branch=teacher.branch,
+    )
+
+
+@app.get("/teacher/{teacher_id}/subjects", response_model=list[TeacherSubjectResponse])
+def get_teacher_subjects_by_semester(
+    teacher_id: int,
+    semester: int = Query(..., ge=1, le=8),
+    db: Session = Depends(get_db),
+):
+    teacher = db.query(Teacher).filter(Teacher.teacher_id == teacher_id).first()
+    if not teacher:
+        raise HTTPException(status_code=404, detail="Teacher not found")
+
+    assignments = (
+        db.query(TeacherSubject)
+        .filter(
+            TeacherSubject.teacher_id == teacher_id,
+            TeacherSubject.semester == semester,
+        )
+        .all()
+    )
+
+    return [
+        TeacherSubjectResponse(
+            id=item.id,
+            semester=item.semester,
+            subject_name=item.subject_name,
+        )
+        for item in assignments
+    ]
 
 @app.get("/")
 def health_check():
