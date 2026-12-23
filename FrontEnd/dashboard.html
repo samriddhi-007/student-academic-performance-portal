@@ -1,0 +1,123 @@
+<html>
+
+<head>
+    <title>Teacher's Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header>
+        <h1>Internal Assessment</h1>
+        <p>Teacher Portal</p>
+    </header>
+
+    <nav>
+        <a href="">Dashboard</a>
+        <a href="Teacher-login.html" onclick="logoutTeacher()">Logout</a>
+    </nav>
+
+    <main>
+
+        <h2>Teacher Dashboard</h2>
+        <p>Welcome, Teacher!</p>
+
+        <section>
+
+            <h3>Select Class Details</h3>
+
+           <label for="semester">Semester:</label>
+                <select id="semester" onchange="updateSubjects()">
+                <option value="">Select Semester</option>
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+                <option value="6">6</option>
+                <option value="7">7</option>
+                <option value="8">8</option>
+
+            </select>
+
+            <br><br>
+
+            <label>Department:</label>
+            <select id="department">
+                <option value="">Select Department</option>
+                <option>CSE</option>
+                <option>DS</option>
+                <option>AIML</option>
+            </select>
+
+            <br><br>
+
+            <label>Section:</label>
+            <select id="section">
+                <option value="">Select Section</option>
+                <option>Section A</option>
+                <option>Section B</option>
+            </select>
+
+            <br><br>
+
+            <label>Subject:</label>
+            <select id="subject">
+                <option value="">Select Subject</option>
+            </select>
+
+            <br><br>
+
+            <label>Assessment:</label>
+            <select id="assessment">
+                <option value="">Select CT</option>
+                <option>CT1</option>
+                <option>CT2</option>
+            </select>
+
+            <br><br>
+
+            <button type="button" onclick="showStudents()">
+                Get Student List
+            </button>
+
+        </section>
+
+
+        <section id="studentList" style="display: none;">
+
+            <h3>Student List</h3>
+
+            <table border="1">
+
+                <thead>
+                    <tr>
+                        <th>Roll Number</th>
+                        <th>Student Name</th>
+                        <th>Marks</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                </tbody>
+
+            </table>
+
+            <br><br>
+
+            <button type="button" onclick="validateMarks()">
+                Save Draft
+            </button>
+
+            <button type="button" onclick="publishMarks()">
+                Publish Marks
+            </button>
+
+        </section>
+
+    </main>
+    <script src="script.js"></script>
+</body>
+
+</html>
