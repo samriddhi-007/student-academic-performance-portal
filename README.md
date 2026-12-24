@@ -54,15 +54,12 @@ The project aims to reduce manual record management and improve transparency bet
 - Prevention of duplicate assessment records.
 
 ## Technologies Used
-
-| Technology | Purpose |
-| HTML | Structure of web pages |
-| CSS | Styling and user interface design |
-| JavaScript | DOM manipulation, validation and API communication |
-| Python | Backend programming |
-| FastAPI | REST API development |
-| PostgreSQL | Database management |
-| VS Code | Code development |
+HTML
+CSS
+Javascript
+FastAPI
+Python
+PostgreSQL
 
 ## Database
 
