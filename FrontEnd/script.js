@@ -160,7 +160,12 @@ function displayStudents(filteredStudents) {
             <td>${student.roll_no}</td>
             <td>${student.name}</td>
             <td>
-                <input type="number" min="0" max="40" step="1" required>
+                <input id="marks-${student.student_id}" type="number" min="0" max="40" step="1" required>
+            </td>
+            <td>
+                <button type="button" class="update" onclick="updateRowMarks(${student.student_id}, 'marks-${student.student_id}')">
+                    Update
+                </button>
             </td>
         `;
 
@@ -174,11 +179,10 @@ function validateMarks() {
     );
 
     for (let i = 0; i < marks.length; i++) {
-        let value = marks[i].value;
+        let value = marks[i].value.trim();
 
         if (value === "") {
-            alert("Please enter marks for every student.");
-            return false;
+            continue;
         }
 
         if (
@@ -194,26 +198,31 @@ function validateMarks() {
     return true;
 }
 
-async function publishMarks() {
-    if (isPublished) {
-        return;
-    }
 
+async function publishMarks() {
     if (!validateMarks()) {
         return;
     }
 
     const subject = document.getElementById("subject").value;
     const assessmentName = document.getElementById("assessment").value;
-    const totalMarks = 40.0; 
+    const totalMarks = 40.0;
     const rows = document.querySelectorAll("#studentList tbody tr");
+
+    let newlyPublishedCount = 0;
+    let alreadyPublishedCount = 0;
 
     try {
         for (let i = 0; i < rows.length; i++) {
             const row = rows[i];
             const studentId = Number(row.dataset.studentId);
             const input = row.querySelector("input[type='number']");
-            const marksObtained = Number(input.value);
+            const rawValue = input.value.trim();
+            if (rawValue === "") {
+                continue;
+            }
+
+            const marksObtained = Number(rawValue);
 
             const response = await fetch(`${API_BASE_URL}/teacher/submit-marks`, {
                 method: "POST",
@@ -229,26 +238,35 @@ async function publishMarks() {
                 }),
             });
 
+            if (response.status === 409) {
+                alreadyPublishedCount++;
+                continue;
+            }
+
             if (!response.ok) {
                 const errorData = await response.json().catch(() => ({}));
                 throw new Error(
                     errorData.detail || `Failed for student ID ${studentId} (status ${response.status})`
                 );
             }
+
+            newlyPublishedCount++;
         }
 
-        isPublished = true;
-
-        let marksInputs = document.querySelectorAll("#studentList input[type='number']");
-        for (let i = 0; i < marksInputs.length; i++) {
-            marksInputs[i].disabled = true;
+        const publish = document.getElementById("publish");
+        if (publish && newlyPublishedCount > 0) {
+            publish.disabled = true;
         }
 
-        document.querySelectorAll("#studentList button").forEach(function (button) {
-            button.disabled = true;
-        });
-
-        alert("Marks published and saved to PostgreSQL!");
+        if (newlyPublishedCount > 0 && alreadyPublishedCount > 0) {
+            alert(
+                `Published marks for ${newlyPublishedCount} new student(s). ${alreadyPublishedCount} student(s) already had marks published.`
+            );
+        } else if (newlyPublishedCount > 0) {
+            alert("Marks published and saved to PostgreSQL!");
+        } else {
+            alert("Marks were already published for all listed students. Use Update to change existing marks.");
+        }
     } catch (error) {
         console.error("Error publishing marks:", error);
         alert(`Could not publish marks: ${error.message}`);
@@ -371,4 +389,61 @@ function displayMarks(marks) {
     });
 
     document.getElementById("marksReport").hidden = false;
+}
+
+async function updateRowMarks(studentId, inputId) {
+    const subject = document.getElementById("subject").value;
+    const assessmentName = document.getElementById("assessment").value;
+    const inputEl = document.getElementById(inputId);
+
+    if (!subject || !assessmentName) {
+        alert("Please select both subject and assessment first.");
+        return;
+    }
+
+    if (!inputEl) {
+        alert("Marks input field not found.");
+        return;
+    }
+
+    const value = inputEl.value;
+    const parsedMarks = Number(value);
+
+    if (
+        value === "" ||
+        Number.isNaN(parsedMarks) ||
+        parsedMarks < 0 ||
+        parsedMarks > 40 ||
+        !Number.isInteger(parsedMarks)
+    ) {
+        alert("Marks must be whole numbers between 0 and 40.");
+        return;
+    }
+
+    try {
+        const response = await fetch(`${API_BASE_URL}/marks`, {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+                student_id: Number(studentId),
+                subject: subject,
+                assessment_name: assessmentName,
+                marks_obtained: parsedMarks,
+                total_marks: 40.0,
+            }),
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            alert(errorData.detail || "No existing marks found to update.");
+            return;
+        }
+
+        alert("Marks updated!");
+    } catch (error) {
+        console.error("Update error:", error);
+        alert("Unable to connect to the backend. Check that Uvicorn is running.");
+    }
 }
