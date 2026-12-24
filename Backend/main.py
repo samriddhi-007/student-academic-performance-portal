@@ -117,6 +117,59 @@ class StudentLoginResponse(BaseModel):
     semester: int
     section: str | None = None
 
+class MarkUpdateRequest(BaseModel):
+    student_id: int
+    subject: str
+    assessment_name: str
+    marks_obtained: int = Field(..., ge=0, le=40)
+    total_marks: float = 40.0
+
+
+class MarkUpdateResponse(BaseModel):
+    id: int
+    student_id: int
+    subject: str
+    assessment_name: str
+    marks_obtained: int
+    total_marks: float
+
+@app.put("/marks", response_model=MarkUpdateResponse)
+def update_marks(payload: MarkUpdateRequest, db: Session = Depends(get_db)):
+    clean_subject = payload.subject.strip()
+    clean_assessment = payload.assessment_name.strip()
+
+    mark_record = (
+        db.query(Mark)
+        .filter(
+            Mark.student_id == payload.student_id,
+            Mark.subject == clean_subject,
+            Mark.assessment_name == clean_assessment,
+        )
+        .first()
+    )
+
+    if not mark_record:
+        raise HTTPException(
+            status_code=404,
+            detail="Existing mark record not found for this student and assessment.",
+        )
+
+    mark_record.marks_obtained = payload.marks_obtained
+    if hasattr(mark_record, "total_marks"):
+        mark_record.total_marks = payload.total_marks
+
+    db.commit()
+    db.refresh(mark_record)
+
+    return MarkUpdateResponse(
+        id=mark_record.id,
+        student_id=mark_record.student_id,
+        subject=mark_record.subject,
+        assessment_name=mark_record.assessment_name,
+        marks_obtained=mark_record.marks_obtained,
+        total_marks=getattr(mark_record, "total_marks", payload.total_marks),
+    )
+
 @app.post("/auth/student-login", response_model=StudentLoginResponse)
 def student_login(credentials: StudentLoginRequest, db: Session = Depends(get_db)):
     clean_roll_no = credentials.roll_no.strip()
