@@ -13,7 +13,6 @@
     </header>
 
     <nav>
-        <a href="">Dashboard</a>
         <a href="Teacher-login.html" onclick="logoutTeacher()">Logout</a>
     </nav>
 
@@ -48,6 +47,7 @@
                 <option>CSE</option>
                 <option>DS</option>
                 <option>AIML</option>
+                <option>ECE</option>
             </select>
 
             <br><br>
@@ -55,8 +55,8 @@
             <label>Section:</label>
             <select id="section">
                 <option value="">Select Section</option>
-                <option>Section A</option>
-                <option>Section B</option>
+                <option>A</option>
+                <option>B</option>
             </select>
 
             <br><br>
@@ -110,7 +110,7 @@
                 Save Draft
             </button>
 
-            <button type="button" onclick="publishMarks()">
+            <button type="button" id="publish" onclick="publishMarks()">
                 Publish Marks
             </button>
 
